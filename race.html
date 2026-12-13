@@ -1,0 +1,158 @@
+from pathlib import Path
+
+html = r'''<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#07111b">
+<title>APEX MOTORSPORT — Career Racing</title>
+<style>
+:root{--cyan:#35e8ff;--orange:#ff5b35;--panel:rgba(7,17,28,.88);--line:rgba(255,255,255,.14)}
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#07111b;color:#f5fbff;font-family:Inter,Arial,sans-serif}
+button,select{font:inherit}
+button{cursor:pointer;border:1px solid var(--line);border-radius:10px;color:#fff;background:#172738;padding:11px 15px;font-weight:800;letter-spacing:.04em}
+button:active{transform:scale(.97)}
+button:focus-visible,select:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+#game{position:fixed;inset:0}
+#game canvas{display:block;width:100%;height:100%}
+#hud{position:fixed;inset:0;pointer-events:none}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 35px #0003;backdrop-filter:blur(12px)}
+.top{position:absolute;top:14px;left:14px;right:14px;display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.brand{padding:12px 15px}
+.brand b{display:block;font-size:20px;letter-spacing:.14em}
+.brand b span{color:var(--cyan)}
+.eyebrow{font-size:10px;color:#9db3c5;letter-spacing:.16em;margin-top:4px}
+.stats{display:flex;gap:5px;padding:9px}
+.stat{min-width:65px;text-align:center;padding:4px 7px}
+.stat small{display:block;font-size:9px;color:#9eb1c1;letter-spacing:.12em}
+.stat strong{display:block;font-size:19px;margin-top:4px}
+#speedPanel{position:absolute;right:18px;bottom:18px;width:175px;padding:14px;text-align:center}
+#speed{font-size:48px;line-height:1;font-weight:950;letter-spacing:-.06em}
+#speedUnit{color:var(--cyan);font-size:10px;letter-spacing:.22em;margin-top:4px}
+#gearLine{display:flex;justify-content:space-between;align-items:center;margin-top:10px;font-size:12px;color:#c1d0db}
+#gear{font-size:20px;color:white;font-weight:900}
+.meter{height:5px;background:#253441;border-radius:10px;overflow:hidden;margin-top:9px}
+.meter>i{display:block;width:100%;height:100%;background:linear-gradient(90deg,#24baff,#50f4ff);transition:width .12s}
+.meter.orange>i{background:linear-gradient(90deg,#ff9e30,#ff442d)}
+#speedPanel .labelrow{display:flex;justify-content:space-between;font-size:9px;color:#9db0c0;margin-top:10px}
+#miniInfo{position:absolute;left:16px;bottom:18px;padding:12px 14px;min-width:160px;font-size:12px;line-height:1.7}
+#miniInfo strong{color:var(--cyan)}
+#centerMessage{position:absolute;top:44%;left:50%;transform:translate(-50%,-50%);text-align:center;font-size:clamp(44px,10vw,92px);font-weight:1000;text-shadow:0 8px 35px #000a;white-space:nowrap}
+#centerMessage small{display:block;font-size:12px;color:var(--cyan);letter-spacing:.3em;margin-top:8px}
+#toast{position:absolute;top:110px;left:50%;transform:translateX(-50%);font-size:12px;letter-spacing:.1em;color:#fff;background:#081724df;border:1px solid #ffffff22;border-radius:999px;padding:10px 16px;opacity:0;transition:opacity .25s}
+#toast.show{opacity:1}
+#pauseBtn{position:absolute;top:92px;right:18px;pointer-events:auto}
+#overlay{position:fixed;inset:0;z-index:10;display:grid;place-items:center;padding:18px;background:linear-gradient(120deg,rgba(2,8,14,.88),rgba(4,20,31,.68))}
+#overlay.hidden{display:none}
+.menu{width:min(740px,100%);max-height:94vh;overflow:auto;padding:clamp(20px,4vw,34px);background:linear-gradient(145deg,rgba(8,21,34,.97),rgba(7,13,22,.97));border:1px solid #35e8ff55;border-radius:20px;box-shadow:0 30px 100px #0009}
+.menuHead{display:flex;justify-content:space-between;align-items:center;gap:15px}
+.kicker{font-size:10px;letter-spacing:.24em;color:var(--cyan);font-weight:900}
+h1{font-size:clamp(38px,8vw,72px);line-height:.9;letter-spacing:-.06em;margin:13px 0 12px}
+h1 span{color:var(--cyan)}
+.sub{color:#b3c4d2;line-height:1.6;font-size:14px;max-width:590px}
+.menuGrid{display:grid;grid-template-columns:1.15fr .85fr;gap:13px;margin-top:20px}
+.card{padding:16px;border-radius:13px;border:1px solid var(--line);background:#ffffff06}
+.card h3{font-size:11px;letter-spacing:.16em;color:#b7cad8;margin:0 0 12px}
+select{width:100%;padding:12px;border-radius:9px;background:#122536;color:white;border:1px solid #40576a;margin-bottom:10px}
+.carPreview{height:82px;border-radius:10px;background:radial-gradient(ellipse,#29465a,#101a26 68%);display:grid;place-items:center;margin-bottom:12px}
+.carIcon{font-size:43px;filter:drop-shadow(0 8px 6px #0008)}
+.careerRows{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+.careerStat{background:#101f2c;border-radius:9px;padding:10px 7px;text-align:center}
+.careerStat small{display:block;font-size:9px;color:#91a8b8;letter-spacing:.1em}
+.careerStat b{display:block;font-size:20px;margin-top:5px}
+.btnrow{display:flex;gap:9px;flex-wrap:wrap;margin-top:17px}
+.primary{background:linear-gradient(100deg,#31dff8,#5af3ff);color:#04131b;border:0;padding:15px 22px}
+.orange{background:linear-gradient(100deg,#ff4d35,#ff8d3c);border:0}
+.muted{color:#b7c7d3;background:#172634}
+.careerNote{font-size:11px;color:#9bb0bf;line-height:1.6;margin-top:12px}
+#mobileControls{position:fixed;inset:auto 12px 14px;display:none;justify-content:space-between;align-items:end;pointer-events:none;z-index:4}
+.controlCluster{display:flex;gap:8px;pointer-events:auto}
+.controlBtn{width:58px;height:58px;border-radius:50%;background:#081725c9;border:1px solid #ffffff55;font-size:21px;touch-action:none;user-select:none;-webkit-user-select:none}
+.controlBtn.long{width:70px;height:70px;background:#102c3ae8}
+.controlBtn.boost{background:#a92e1ee8;color:#fff}
+#help{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);color:#d6e2eb;font-size:10px;letter-spacing:.08em;text-align:center;white-space:nowrap}
+#help kbd{border:1px solid #ffffff35;border-radius:4px;padding:3px 5px;background:#091722}
+@media(max-width:650px){
+ .top{top:8px;left:8px;right:8px;align-items:flex-start}
+ .brand{padding:9px 10px}.brand b{font-size:14px}.eyebrow{font-size:8px}
+ .stats{padding:5px;gap:0}.stat{min-width:47px;padding:3px}.stat small{font-size:8px}.stat strong{font-size:15px}
+ #speedPanel{right:9px;bottom:100px;width:125px;padding:10px}
+ #speed{font-size:36px}#gearLine{font-size:10px;margin-top:7px}
+ #miniInfo{left:8px;bottom:105px;padding:9px 10px;min-width:120px;font-size:10px}
+ #pauseBtn{top:70px;right:9px;padding:8px 10px;font-size:11px}
+ #mobileControls{display:flex}
+ #help{display:none}
+ #centerMessage{top:40%}
+ .menuGrid{grid-template-columns:1fr}
+ .menu{padding:20px;max-height:96vh}
+ .careerRows{grid-template-columns:repeat(3,1fr)}
+ #toast{top:112px;max-width:90%;white-space:nowrap}
+}
+</style>
+</head>
+<body>
+<div id="game"></div>
+
+<div id="hud">
+  <div class="top">
+    <div class="brand panel"><b>APEX <span>MOTORSPORT</span></b><div class="eyebrow">CAREER SERIES / SEASON 01</div></div>
+    <div class="stats panel">
+      <div class="stat"><small>LAP</small><strong id="lapValue">0/3</strong></div>
+      <div class="stat"><small>POSITION</small><strong id="positionValue">1/4</strong></div>
+      <div class="stat"><small>RACE TIME</small><strong id="timeValue">00:00</strong></div>
+    </div>
+  </div>
+  <button id="pauseBtn" class="panel">Ⅱ PAUSE</button>
+  <div id="centerMessage"></div>
+  <div id="toast"></div>
+  <div id="miniInfo" class="panel">
+    <div>EVENT <strong id="eventName">Rookie Cup</strong></div>
+    <div>CREDITS <strong id="creditsHud">1,200 CR</strong></div>
+    <div>BEST LAP <strong id="bestLap">--:--</strong></div>
+  </div>
+  <div id="speedPanel" class="panel">
+    <div id="speed">000</div><div id="speedUnit">KM/H</div>
+    <div id="gearLine"><span>GEAR <b id="gear">N</b></span><span id="rpmText">0 RPM</span></div>
+    <div class="meter"><i id="rpmMeter"></i></div>
+    <div class="labelrow"><span>NITRO</span><b id="nitroValue">100%</b></div>
+    <div class="meter orange"><i id="nitroMeter"></i></div>
+  </div>
+  <div id="help"><kbd>W</kbd>/<kbd>↑</kbd> ACCELERATE &nbsp; <kbd>S</kbd>/<kbd>↓</kbd> BRAKE &nbsp; <kbd>A</kbd>/<kbd>D</kbd> STEER &nbsp; <kbd>SPACE</kbd> NITRO</div>
+</div>
+
+<div id="mobileControls">
+  <div class="controlCluster">
+    <button class="controlBtn" data-control="left" aria-label="Steer left">◀</button>
+    <button class="controlBtn" data-control="right" aria-label="Steer right">▶</button>
+  </div>
+  <div class="controlCluster">
+    <button class="controlBtn boost" data-control="nitro" aria-label="Nitro boost">⚡</button>
+    <button class="controlBtn long" data-control="brake" aria-label="Brake">▼</button>
+    <button class="controlBtn long" data-control="gas" aria-label="Accelerate">▲</button>
+  </div>
+</div>
+
+<div id="overlay">
+  <section class="menu">
+    <div class="menuHead"><div class="kicker">APEX RACING LABS / 3D CAREER</div><div class="eyebrow">BUILD 1.0</div></div>
+    <h1>OWN THE<br><span>APEX.</span></h1>
+    <p class="sub" id="menuDescription">Start as a rookie, win races, earn credits, and upgrade your machine. Take on AI rivals on a purpose-built circuit. Every finish moves your career forward.</p>
+    <div class="menuGrid">
+      <div class="card">
+        <h3>YOUR GARAGE</h3>
+        <div class="carPreview"><div class="carIcon">🏎️</div></div>
+        <select id="carSelect" aria-label="Select racing car">
+          <option value="0">Apex R1 — Balanced</option>
+          <option value="1">Vortex GT — High speed</option>
+          <option value="2">Falcon RS — Quick handling</option>
+        </select>
+        <select id="trackSelect" aria-label="Select track">
+          <option value="0">Coastal Grand Prix</option>
+          <option value="1">Desert Ring</option>
+          <option value="2">Pine Valley Circuit</option>
+        </select>
+        <div class="careerNote">Cars have different speed, acceleration, and handling. Choose a circuit and make your run count.</div>
+      </div>
+      <
